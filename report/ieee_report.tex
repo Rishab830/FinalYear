@@ -11,10 +11,8 @@
 \usepackage{url}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds,decorations.pathreplacing}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.16}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
-% Placeholder marker (only shown if a figure file is missing)
+% Placeholder marker (red text = value still to be confirmed)
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 
 % TikZ styles for diagrams (same as the project report)
@@ -93,13 +91,13 @@ Given an RGB and a radiometric thermal image, along with a natural-language ques
 
 As VLMs scale to billions of parameters, parameter-efficient fine-tuning (PEFT) has become critical. Recently, a survey was published that focuses on PEFT methods for post-Transformer architectures, such as Mamba-based state-space models, RWKV recurrent models and hybrid models that incorporate attention with linear-complexity architectures~\cite{peft2024survey}. PEFT methods are divided into 4 families: (1) Additive methods: add new trainable modules (adapters, prompt tuning, prefix tuning); (2) Selective methods: update only a subset of the parameters -- either update bias terms (BitFit) or learn sparse masks (diff pruning); (3) Reparameterization methods: decompose the weight updates into low-rank matrices (LoRA); (4) Hybrid methods: use multiple strategies (e.g., MAM Adapter combines LoRA with parallel FF adapters).
 
-Low-rank adaptation (LoRA)~\cite{hu2022} learns the weight updates as low-rank matrices, achieving a significant decrease in the number of parameters to be trained while maintaining a high degree of expressiveness. LoRA is an approach that fixes the weight matrix $W \in \mathbb{R}^{d \times k}$, and trains an additive update to it: $\Delta W \leftarrow BA$ with $B \in \mathbb{R}^{d \times r}$ and $A \in \mathbb{R}^{r \times k}$, where the rank $r \ll \min(d,k)$. This decreases the number of trainable parameters from $dk$ to $r(d+k)$. LoRA's main idea is that task specific adaption frequently occurs in a low-dimensional subspace of the space of parameters, so you can use a low-rank update. Ranks as low as 1--8 are already found to perform near the performance of full fine-tuning on natural language tasks, but may require a higher rank for vision-language tasks (4--16) because of the difficulty of cross-modal reasoning.
+Low-rank adaptation (LoRA)~\cite{hu2022} learns the weight updates as low-rank matrices, achieving a significant decrease in the number of parameters to be trained while maintaining a high degree of expressiveness. LoRA is an approach that fixes the weight matrix $W \in \mathbb{R}^{d \times k}$, and trains an additive update to it: $\Delta W \leftarrow BA$ with $B \in \mathbb{R}^{d \times r}$ and $A \in \mathbb{R}^{r \times k}$, where the rank $r \ll \min(d,k)$. This decreases the number of trainable parameters from $dk$ to $r(d+k)$. Ranks as low as 1--8 are already found to perform near the performance of full fine-tuning on natural language tasks, but may require a higher rank for vision-language tasks (4--16) because of the difficulty of cross-modal reasoning.
 
 \subsection{Vision-Language Models in Remote Sensing and Disaster Response}
 
 \subsubsection{Wildfire Visual Question Answering}
 
-The WildFireVQA benchmark~\cite{wildfirevqa} fills an important void in disaster response VLMs. The dataset is made up of 3 prescribed burns (Sycan Marsh, Willamette, Shoetank) with 6,097 sets of RGB-thermal images taken by the FLAME~3 project~\cite{flame3} at Clemson University. The images are each accompanied by 34 questions organized into six categories: presence/detection (Is there fire?); counting (How many hotspots?); spatial reasoning (Where is the smoke compared to the flame?); understanding of the scene (What is the dominant vegetation?); temperature analysis (What is the maximum temperature?); and comparative reasoning (Which area is hotter?) This gives a total of 207,298 QAPs.
+The WildFireVQA benchmark~\cite{wildfirevqa} fills an important void in disaster response VLMs. The dataset is made up of 3 prescribed burns (Sycan Marsh, Willamette, Shoetank) with 6,097 sets of RGB-thermal images taken by the FLAME~3 project~\cite{flame3} at Clemson University. Each image is accompanied by 34 questions organized into six categories: presence and detection, classification, localization and direction, distribution and segmentation, cross-modal reasoning, and flight planning. This gives a total of 207,298 QAPs.
 
 \subsection{Gap Analysis and Positioning}
 
@@ -135,13 +133,13 @@ SynthVLM data synthesis \cite{synthvlm2024} & Reduces data cost with synthetic i
 \end{tabular}
 \end{table}
 
-A considerable efficiency loss exists in the adapter when changing between different QLoRA settings, such as query/value, query/key/value/output, all linear layers, and ranks 4--16. This project aims to systematically compare the different configurations of QLoRA on WildFireVQA data set and determine the minimum budget required to attain comparable accuracy results. We will see a practical recipe for adapting compact models (1.5B parameters, 4-bit quantization) on free-tier hardware, to disaster imagery.
+This project aims to systematically compare different QLoRA configurations (query/value, query/key/value/output, all linear layers, and ranks 4--32) on the WildFireVQA dataset and determine the minimum budget required to attain comparable accuracy. We present a practical recipe for adapting compact models (1.5B parameters, 4-bit quantization) on free-tier hardware to disaster imagery.
 
 \section{System Design}
 
 \subsection{High Level Design}
 
-As shown in Fig.~\ref{fig:pipeline}, the fine-tuned vision-language model consists of three key components: a visual backbone, a language backbone, and a cross-modal module. Each sample contains an aerial visible RGB image and a radiometric thermal image from FLAME~3 together with a query from the WildFireVQA \cite{wildfirevqa,flame3}. Both images are scaled to $224\times224$ pixels. A frozen CLIP ViT-B/32 vision encoder \cite{radford2021} splits each image into $32\times32$ patches, giving a $7\times7$ grid and hence 49 patch tokens per image (98 visual tokens per sample). The 768-dimensional vision tokens are projected by two independent multilayer perceptron (MLP) projectors, one for the visible imagery and one for the thermal imagery, into the hidden dimension $d$ of the target language model (1536 for Qwen2-1.5B and 2048 for Llama-3.2-1B). Learned 1D modality type embeddings are added to differentiate the streams. The 98 visual tokens are placed as a prefix to the question in a chat-like prompt. The answer text gets then autoregressively generated using a 4-bit quantized decoder language model with adapters \cite{dettmers2023,hu2022}.
+As shown in Fig.~\ref{fig:pipeline}, the fine-tuned vision-language model consists of three key components: a visual backbone, a language backbone, and a cross-modal module. Each sample contains an aerial visible RGB image and a radiometric thermal image from FLAME~3 together with a query from the WildFireVQA \cite{wildfirevqa,flame3}. Both images are scaled to $224\times224$ pixels. A frozen CLIP ViT-B/32 vision encoder \cite{radford2021} splits each image into $32\times32$ patches, giving a $7\times7$ grid and hence 49 patch tokens per image (98 visual tokens per sample). The 768-dimensional vision tokens are projected by two independent multilayer perceptron (MLP) projectors (hidden width 1024), one for the visible imagery and one for the thermal imagery, into the hidden dimension $d$ of the target language model (1536 for Qwen2-1.5B and 2048 for Llama-3.2-1B). Learned 1D modality type embeddings are added to differentiate the streams. The 98 visual tokens are placed as a prefix to the question in a chat-like prompt. The answer text gets then autoregressively generated using a 4-bit quantized decoder language model with adapters \cite{dettmers2023,hu2022}.
 
 \begin{figure*}[!t]
   \centering
@@ -183,7 +181,7 @@ As shown in Fig.~\ref{fig:pipeline}, the fine-tuned vision-language model consis
 
 \subsubsection{Dataset and Data Splits}\label{sec:dataset}
 
-The pipeline loads 207,306 rows of the WildFireVQA dataset from three prescribed burn sites: Shoetank (120,360 rows), Willamette (61,846 rows), and Sycan Marsh (25,092 rows). This study extracts the Sycan Marsh subset (25,092 rows) from the table. An initial pairing procedure maps each source annotation row to its canonical image pair based on the statistical information of radiometric temperature in the source annotation thermal TIFF files. A strict pairing audit is done to make certain that every question is paired to a different visible and thermal image pair, and that there are exactly 34 questions for each image pair: 738 visible and thermal image pairs; 622 Fire class, 116 No Fire class, 364 Sycan 2A and 374 Sycan 2D. The rows are deduplicated by both identifier and text, and assertions enforce that there are no duplicate questions in an image.
+The pipeline loads 207,306 rows of the WildFireVQA dataset from three prescribed burn sites: Shoetank (120,360 rows), Willamette (61,846 rows), and Sycan Marsh (25,092 rows). This study extracts the Sycan Marsh subset (25,092 rows) from the table. An initial pairing procedure maps each source annotation row to its canonical image pair based on the statistics (signatures) of radiometric temperature in the source thermal TIFF files; the audit found 734 exact signature matches and 4 matches within tolerance. A strict pairing audit is done to make certain that every question is paired to a different visible and thermal image pair, and that there are exactly 34 questions for each image pair: 738 visible and thermal image pairs; 622 Fire class, 116 No Fire class, 364 Sycan 2A and 374 Sycan 2D. The rows are deduplicated by both identifier and text, and assertions enforce that there are no duplicate questions in an image and no contradictory answers.
 
 The Sycan Marsh subset, from 25,092 rows to 738 audited image pairs and three splits is shown in Fig.~\ref{fig:funnel}.
 
@@ -263,12 +261,37 @@ LoRA high capacity & all linear ($q,k,v,o$, gate, up, down) & 8, 16 & $2r$ \\
 
 \subsubsection{Frozen Pretrained Baseline}
 
-The few-shot baseline is the Qwen2.5-VL-3B-Instruct model \cite{bai2025} with all parameters frozen and loaded in 4-bit precision (trainable parameters $=0$); no weights are updated. Test queries consist of 200 questions and answers drawn from images not used for training. A deterministic, ordered pool of 10 demonstration examples is built for each query, all from the same question category. The $k$-shot evaluation uses the first $k$ demonstration pairs ($k \in \{0,1,\dots,10\}$), with only strictly paired incremental context. The prompts include system instructions to return concise answers, and the visible and thermal images of each demonstration and query. 1,000 bootstrap resamples are used to calculate confidence intervals.
+The few-shot baseline is the Qwen2.5-VL-3B-Instruct model \cite{bai2025} with all parameters frozen and loaded in 4-bit precision (trainable parameters $=0$); no weights are updated. Test queries consist of 200 question--answer rows sampled from the annotations (see Section~\ref{sec:evalsetup} for the image-pairing caveat). A deterministic, ordered pool of 10 demonstration examples is built for each query, drawn from the same question category where possible. The $k$-shot evaluation uses the first $k$ demonstration pairs ($k \in \{0,1,\dots,10\}$). The prompts include system instructions to return concise answers, and the visible and thermal images of each demonstration and query. 1,000 bootstrap resamples are used to calculate confidence intervals.
 
 \subsubsection{QLoRA Parameter-Efficient Fine-Tuning}
 
 The model is initialised from the \texttt{mit-han-lab/Qwen2-VL-1.5B-Instruct} repository for the fine-tuning runs of Qwen2 \cite{mithan}, and from Llama-3.2-1B-Instruct for the Llama runs \cite{llama32}.
-The base weights are quantized to 4-bit NF4 representation and frozen. The dual modality projectors and the two modality type embeddings receive gradient updates, as do the low-rank adapter matrices. Training runs with effective batch size 16 (batch size 4, gradient accumulation steps 4; batch size 2 and accumulation 8 for Llama all-linear $r{=}16$). At the end of each epoch, the validation loss is calculated, and the checkpoint with the lowest validation loss is saved for testing on the 2,482 test rows.
+The base weights are quantized to 4-bit NF4 (with double quantization) and frozen. The dual modality projectors and the two modality type embeddings receive gradient updates, as do the low-rank adapter matrices. The settings shared by all runs are listed in Table~\ref{tab:setup}; settings that differ between runs are listed per run in Table~\ref{tab:ablation}. At the end of each epoch, the validation loss is calculated, and the checkpoint with the lowest validation loss is saved for testing on the 2,482 test rows.
+
+\begin{table}[t]
+\centering
+\caption{Settings shared by all 16 fine-tuning runs}
+\label{tab:setup}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}P{0.42\columnwidth}P{0.50\columnwidth}@{}}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Quantization & 4-bit NF4, double quantization \\
+Adapter type, task & LoRA, causal LM; bias none \\
+LoRA $\alpha$, dropout & $2r$, 0.05 \\
+Projector hidden width & 1024 \\
+Optimizer, weight decay & AdamW, 0.01 \\
+Schedule, warmup & Cosine, 0.05 \\
+Gradient clipping & 1.0 \\
+Effective batch size & 16 (4$\times$4; Llama all-linear $r{=}16$: 2$\times$8) \\
+Max target / generated tokens & 32 \\
+Checkpoint selection & Minimum validation loss \\
+Prompt & Question only (no options, no thermal summary) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsubsection{Answer Generation and Evaluation Protocol}
 
@@ -282,84 +305,153 @@ Answer generation is deterministic, using greedy decoding (do\_sample = False, n
 
 \textbf{Metric.} The main metric is exact match (EM), as the answers are drawn from a very small set and BLEU and ROUGE are not well suited to this task. ROUGE-L is included for completeness.
 
-\textbf{Frozen baseline.} For each $k=0,1,\dots,10$ (200 queries per $k$), the frozen Qwen2.5-VL-3B-Instruct baseline is evaluated. It is kept in the project for comparison only. The baseline notebooks use a simpler mapping of image paths than the audited pipeline used for fine-tuning. The 25,092 rows of annotations map to just 480 RGB images, which averages around 52 rows per RGB image, while the audited pipeline has 738 image pairs and 34 questions per image pair. Some baseline question rows may therefore have been matched with an image other than the one for which the question was written. The 200 baseline queries were not stored with an image key, so this cannot be verified later, the cause could not be determined, and a rerun of the baseline could not be performed. The baseline results are therefore reported only as an indicative reference for frozen in-context prompting. They do not necessarily correspond to the carefully designed test split, and none of the conclusions in this paper relies on their doing so.
+\textbf{Frozen baseline.} For each $k=0,1,\dots,10$ (200 queries per $k$), the frozen Qwen2.5-VL-3B-Instruct baseline is evaluated. It is kept in the project for comparison only. The baseline notebooks use a simpler mapping of image paths than the audited pipeline used for fine-tuning. The 25,092 rows of annotations map to just 480 RGB images, which averages around 52 rows per RGB image, while the audited pipeline has 738 image pairs and 34 questions per image pair. Some baseline question rows may therefore have been matched with an image other than the one for which the question was written. The 200 baseline queries were not stored with an image key, so this cannot be verified later, the cause could not be determined, and a rerun of the baseline could not be performed. The baseline results (marked $^\dagger$ in the tables) are therefore reported only as an indicative reference for frozen in-context prompting. They do not necessarily correspond to the carefully designed test split, and none of the conclusions in this paper relies on their doing so.
 
 \subsection{Main Comparative Results}
 
-The highest EM in the best frozen setting is 28.00\% with ROUGE-L 0.3760. The fine-tuned runs give EM values ranging from 84.13\% to 88.48\%, which is 56 to 60 points higher than the best baseline value. The size of this gap is only indicative, because the baseline relies on a different model than the fine-tuned models and may have used different images or a different test sample (Section~\ref{sec:evalsetup}).
+Table~\ref{tab:main} compares the frozen baseline with the best fine-tuned run of each backbone.
+
+\begin{table}[t]
+\centering
+\caption{Frozen baseline versus best fine-tuned run per backbone}
+\label{tab:main}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}P{0.36\columnwidth}lrrr@{}}
+\toprule
+\textbf{Model / setting} & \textbf{Queries} & \textbf{Trainable} & \textbf{EM (\%)} & \textbf{ROUGE-L} \\
+\midrule
+Qwen2.5-VL-3B, 0-shot$^\dagger$ & 200 & 0 & 15.00 & 0.2438 \\
+Qwen2.5-VL-3B, 10-shot$^\dagger$ & 200 & 0 & 28.00 & 0.3760 \\
+Qwen2-1.5B, $q,k,v,o$ $r{=}4$ & 2,482 & 5.82M & 86.62 & 0.8979 \\
+Llama-3.2-1B, $q,k,v,o$ $r{=}8$ & 2,482 & 7.48M\textsuperscript{\ddag} & 88.48 & 0.9121 \\
+\bottomrule
+\multicolumn{5}{@{}p{0.95\columnwidth}@{}}{\scriptsize $^\dagger$Indicative only: different model, and query-to-image pairing not verified (Section~\ref{sec:evalsetup}). \textsuperscript{\ddag}Derived from the architecture and projector configuration.}
+\end{tabular}
+\end{table}
 
 \subsection{In-Context Few-Shot Baseline}\label{sec:fewshot}
 
-Exact match rises from 15.00\% at $k=0$ to 28.00\% at $k=10$, and ROUGE-L from 0.2438 to 0.3760. Relative to the zero-shot answers for the same queries, the gain is $+5.0$ points at $k=1$, $+8.5$ at $k=2$ and $k=3$, $+10.5$ at $k=5$, $+11.0$ at $k=8$ and $+13.0$ at $k=10$ (95\% bootstrap interval: 8.0 to 18.5 points at $k=10$; 29 queries improved and 3 worsened). The majority of the improvement comes by $k=2$.
+\begin{table}[t]
+\centering
+\caption{Frozen Qwen2.5-VL-3B-Instruct baseline against the number of demonstrations $k$ (200 queries per $k$)$^\dagger$}
+\label{tab:fewshot}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$k$ & \textbf{EM (\%)} & \textbf{$\Delta$EM vs.\ $k{=}0$ (pts)} & \textbf{ROUGE-L} \\
+\midrule
+0  & 15.00 & ---    & 0.2438 \\
+1  & 20.00 & +5.0   & 0.3113 \\
+2  & 23.50 & +8.5   & 0.3280 \\
+3  & 23.50 & +8.5   & 0.3290 \\
+4  & 24.50 & +9.5   & 0.3362 \\
+5  & 25.50 & +10.5  & 0.3421 \\
+6  & 26.00 & +11.0  & 0.3474 \\
+7  & 27.00 & +12.0  & 0.3585 \\
+8  & 26.00 & +11.0  & 0.3468 \\
+9  & 27.50 & +12.5  & 0.3668 \\
+10 & 28.00 & +13.0  & 0.3760 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\begin{figure}[!t]
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=0.85\columnwidth, height=4.4cm, xlabel={Number of demonstrations $k$},
-      ylabel={Score (\%)}, xmin=0, xmax=10, ymin=10, ymax=42, xtick={0,1,...,10},
-      legend pos=south east, grid=major, grid style={gray!25}, every axis plot/.append style={thick}]
-      \addplot[mark=*, color=blue!70!black] coordinates {(0,15)(1,20)(2,23.5)(3,23.5)(4,24.5)(5,25.5)(6,26)(7,27)(8,26)(9,27.5)(10,28)};
-      \addlegendentry{Exact match}
-      \addplot[mark=square*, color=red!70!black] coordinates {(0,24.38)(1,31.13)(2,32.80)(3,32.90)(4,33.62)(5,34.21)(6,34.74)(7,35.85)(8,34.68)(9,36.68)(10,37.60)};
-      \addlegendentry{ROUGE-L $\times$ 100}
-    \end{axis}
-  \end{tikzpicture}
-  \caption{Exact match and ROUGE-L of the frozen baseline against the number of demonstrations (200 queries).}
-  \label{fig:shots}
-\end{figure}
+\subsection{Adapter Placement and Rank Ablation}\label{sec:ablation}
 
-\subsection{Qwen2-1.5B: Adapter Placement and Rank}\label{sec:qwen}
+Table~\ref{tab:ablation} lists all 16 fine-tuning runs, and Table~\ref{tab:backbone} pairs the two backbones at identical placement and rank. Trainable parameters include the two projectors and the modality embeddings (4.73M for Qwen2-1.5B, 5.78M for Llama-3.2-1B).
 
-The rank sweeps are not all equal in density: $q,k,v,o$ was run at four ranks, whereas $q,v$ and all-linear were run at two ranks each, due to time limitations, and $q,v$ was not explored further, as it did not yield good results in the other experiments.
+\begin{table*}[!t]
+\centering
+\caption{Ablation of adapter placement and rank: all 16 fine-tuning runs, evaluated on 2,482 test rows (single seed). Params = trainable parameters in millions (LoRA + projectors + embeddings). Epochs = completed / planned. Val.\ loss is the minimum validation loss.}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llrrcccccrr@{}}
+\toprule
+\textbf{Backbone} & \textbf{Modules} & \textbf{$r$} & \textbf{Params (M)} & \textbf{LR} & \textbf{Epochs} & \textbf{Best ep.} & \textbf{Patience} & \textbf{Val.\ loss} & \textbf{EM (\%)} & \textbf{ROUGE-L} \\
+\midrule
+Qwen2-1.5B & $q,v$      & 8  & 5.82  & $2{\times}10^{-4}$ & 12/100 & 9  & 3 & 0.1209 & 86.14 & 0.8932 \\
+Qwen2-1.5B & $q,v$      & 16 & 6.91  & $2{\times}10^{-4}$ & 12/100 & 9  & 3 & 0.1177 & 86.06 & 0.8937 \\
+Qwen2-1.5B & $q,k,v,o$  & 4  & 5.82  & $2{\times}10^{-4}$ & 14/100 & 11 & 3 & 0.1236 & \textbf{86.62} & 0.8979 \\
+Qwen2-1.5B & $q,k,v,o$  & 8  & 6.91  & $2{\times}10^{-4}$ & 13/100 & 8  & 3 & 0.1159 & 86.30 & 0.8928 \\
+Qwen2-1.5B & $q,k,v,o$  & 16 & 9.08  & $2{\times}10^{-4}$ & 10/100 & 7  & 3 & 0.1270 & 84.13 & 0.8773 \\
+Qwen2-1.5B & $q,k,v,o$  & 32 & 13.44 & $2{\times}10^{-4}$ & 13/100 & 5  & 3 & 0.1191 & 85.50 & 0.8869 \\
+Qwen2-1.5B & all-linear & 8  & 13.96 & $2{\times}10^{-4}$ & 15/100 & 9  & 3 & 0.1257 & 84.85 & 0.8858 \\
+Qwen2-1.5B & all-linear & 16 & 23.19 & $2{\times}10^{-4}$ & 13/100 & 8  & 3 & 0.1209 & 85.74 & 0.8919 \\
+\midrule
+Llama-3.2-1B & $q,v$      & 8  & 6.63  & $2{\times}10^{-4}$   & 10/100 & 6 & 3 & 0.1233 & 86.38 & 0.8911 \\
+Llama-3.2-1B & $q,v$      & 16 & 7.48  & $1.5{\times}10^{-4}$ & 7/10   & 4 & 3 & 0.1096 & 87.63 & 0.9043 \\
+Llama-3.2-1B & $q,k,v,o$  & 4  & 6.63  & $1.5{\times}10^{-4}$ & 8/10   & 5 & 3 & 0.1046 & 87.15 & 0.8982 \\
+Llama-3.2-1B & $q,k,v,o$  & 8  & 7.48  & $1.5{\times}10^{-4}$ & 9/10   & 6 & 3 & 0.1057 & \textbf{88.48} & 0.9121 \\
+Llama-3.2-1B & $q,k,v,o$  & 16 & 9.19  & $1.5{\times}10^{-4}$ & 8/8    & 6 & 2 & 0.1017 & 88.15 & 0.9073 \\
+Llama-3.2-1B & $q,k,v,o$  & 32 & 12.59 & $1.5{\times}10^{-4}$ & 8/10   & 5 & 3 & 0.1142 & 86.83 & 0.8974 \\
+Llama-3.2-1B & all-linear & 8  & 11.41 & $1.5{\times}10^{-4}$ & 9/10   & 6 & 3 & 0.1099 & 87.63 & 0.9062 \\
+Llama-3.2-1B & all-linear & 16 & 17.05 & $1{\times}10^{-4}$   & 9/100  & 6 & 3 & 0.1330 & 85.46 & 0.8878 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-All eight runs lie between 84.13\% and 86.62\%. The four runs $q,k,v,o$ at $r=4$ and $r=8$ and $q,v$ at $r=8$ and $r=16$ span 86.06\% to 86.62\%, i.e.\ 0.56 points. The $q,v$ run at $r=8$ has the same number of trainable parameters as the best run (5,816,320), and is 0.48 points lower. These differences are small compared to the resolution of a single seed and a 73-image test set, and the runs are not ranked here.
-
-The four remaining runs ($q,k,v,o$ $r=32$, all-linear $r=16$ and $r=8$, and $q,k,v,o$ $r=16$) are about 0.9 to 2.5 points below the best run. Larger trainable counts did not yield higher exact match: the three runs with the highest number of trainable parameters (23.2, 14.0 and 13.4 million) score 85.74\%, 84.85\% and 85.50\% respectively, which is lower than the four runs with 5.8 to 6.9 million. These 5.8 to 6.9 million parameters include the projectors and modality embeddings in each run, accounting for 81\% of the total trainable parameters in the smallest configuration.
-
-Each of the runs was terminated by early stopping after 10 to 15 epochs (out of 100). The lowest validation loss (0.1159) is not the loss of the best test run (the best run, $q,k,v,o$ $r=4$, has 0.1236). Only the checkpoint with minimum validation loss of each run was used for testing. The minimum validation loss against the test EM for the 16 runs is plotted in Fig.~\ref{fig:valloss}.
-
-\begin{figure}[!t]
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=0.88\columnwidth, height=4.4cm, xlabel={Minimum validation loss},
-      ylabel={Test exact match (\%)}, grid=major, grid style={gray!25},
-      legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, font=\footnotesize}, xmin=0.098, xmax=0.136, ymin=83.5, ymax=89, scaled x ticks=false, xtick={0.10,0.11,0.12,0.13}, x tick label style={/pgf/number format/fixed, /pgf/number format/precision=2}]
-      \addplot[only marks, mark=*, mark size=2.6pt, color=blue!70!black] coordinates
-        {(0.1236,86.62)(0.1159,86.30)(0.1209,86.14)(0.1177,86.06)(0.1209,85.74)(0.1191,85.50)(0.1257,84.85)(0.1270,84.13)};
-      \addlegendentry{Qwen2-1.5B}
-      \addplot[only marks, mark=square*, mark size=2.6pt, color=red!70!black] coordinates
-        {(0.1057,88.48)(0.1017,88.15)(0.1096,87.63)(0.1099,87.63)(0.1046,87.15)(0.1142,86.83)(0.1233,86.38)(0.1330,85.46)};
-      \addlegendentry{Llama-3.2-1B}
-    \end{axis}
-  \end{tikzpicture}
-  \caption{Minimum validation loss against test exact match for the 16 runs. Within each backbone the lowest validation loss is not the run with the highest exact match.}
-  \label{fig:valloss}
-\end{figure}
-
-\subsection{Llama-3.2-1B Backbone}\label{sec:llama}
-
-Exact match ranges from 85.46\% (all-linear, $r=16$) to 88.48\% ($q,k,v,o$, $r=8$).
-
-Llama outperforms Qwen2 on 7 of 8 pairs at the same placement and rank, with margins from $+0.24$ to $+4.03$ points. As with Qwen2, the lowest validation loss (0.1017, $q,k,v,o$ $r=16$) is not associated with the highest EM.
+\begin{table}[t]
+\centering
+\caption{Backbone comparison at identical placement and rank (EM in \%; $\Delta$ = Llama $-$ Qwen2, in points). Hyperparameters are not matched across backbones (Table~\ref{tab:ablation}).}
+\label{tab:backbone}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{Qwen2-1.5B}} & \multicolumn{2}{c}{\textbf{Llama-3.2-1B}} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\textbf{Modules} & \textbf{$r$} & \textbf{Params (M)} & \textbf{EM} & \textbf{Params (M)} & \textbf{EM} & \textbf{$\Delta$} \\
+\midrule
+$q,v$      & 8  & 5.82  & 86.14 & 6.63  & 86.38 & +0.24 \\
+$q,v$      & 16 & 6.91  & 86.06 & 7.48  & 87.63 & +1.57 \\
+$q,k,v,o$  & 4  & 5.82  & 86.62 & 6.63  & 87.15 & +0.52 \\
+$q,k,v,o$  & 8  & 6.91  & 86.30 & 7.48  & 88.48 & +2.18 \\
+$q,k,v,o$  & 16 & 9.08  & 84.13 & 9.19  & 88.15 & +4.03 \\
+$q,k,v,o$  & 32 & 13.44 & 85.50 & 12.59 & 86.83 & +1.33 \\
+all-linear & 8  & 13.96 & 84.85 & 11.41 & 87.63 & +2.78 \\
+all-linear & 16 & 23.19 & 85.74 & 17.05 & 85.46 & $-$0.28 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Question Categories}
 
-The six categories have 584, 584, 292, 438, 292 and 292 rows, i.e.\ 8, 8, 4, 6, 4 and 4 questions for each of the 73 images, so one image contributes 4 rows (1.4 points) to a cell of 292 rows. The percentages are an exact reproduction of the integer counts -- 2150, 2088, 2144 and 2196 -- that add up to the total number of correct answers for each run.
+The six categories contain 584, 584, 292, 438, 292 and 292 test rows (8, 8, 4, 6, 4 and 4 questions for each of the 73 images), so one image contributes 4 rows (1.4 points) to a 292-row cell. Table~\ref{tab:category} compares the best Qwen2-1.5B run ($q,k,v,o$, $r{=}4$) with the same placement at $r{=}16$.
 
-Presence and detection have the highest EM (90.75\% to 95.21\%) while localization and direction have the lowest (71.23\% to 79.45\%). The 62 additional correct rows of $q,k,v,o$ $r=4$ over $r=16$ are concentrated in two categories: 28 for cross-modal reasoning (85.96\% compared to 76.37\%) and 24 for localization and direction (79.45\% compared to 71.23\%); the other four categories add 10 overall, and flight planning and classification favour $r=16$. In four of six categories (presence and detection, flight planning, classification, cross-modal reasoning) Llama $q,k,v,o$ $r=8$ has the highest value among the four runs compared. No error analysis was performed, and it is not determined why some categories are more difficult than others. The differences are only a few points on 292-row cells and 73 images in one run and should not be interpreted as stable differences.
+\begin{table}[t]
+\centering
+\caption{Category-level exact match (\%), Qwen2-1.5B $q,k,v,o$: $r{=}4$ versus $r{=}16$. $\Delta$ is the difference in correct rows.}
+\label{tab:category}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}P{0.34\columnwidth}rrrr@{}}
+\toprule
+\textbf{Category} & \textbf{Rows} & \textbf{$r{=}4$} & \textbf{$r{=}16$} & \textbf{$\Delta$} \\
+\midrule
+Cross-modal reasoning            & 292   & 85.96 & 76.37 & +28 \\
+Localization and direction       & 292   & 79.45 & 71.23 & +24 \\
+Other four (combined)            & 1,898 & 87.83 & 87.30 & +10 \\
+\midrule
+All categories                   & 2,482 & 86.62 & 84.13 & +62 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Threats to Validity}
 
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt, parsep=0pt]
-  \item \textbf{Single seed and small test set.} Each configuration is trained once, and the test set contains 73 images.
-  \item \textbf{Uncontrolled backbone comparison.} The Qwen2 and Llama runs, and some runs within each backbone, differ in learning rate, number of planned epochs, early-stopping conditions and batch layout (Section~\ref{sec:llama}).
+  \item \textbf{Single seed and small test set.} Each configuration is trained once, and the test set contains 73 images; per-category cells contain only 292 rows or more.
+  \item \textbf{Uncontrolled backbone comparison.} All eight Qwen2 runs share the same learning rate, planned epochs, patience and batch layout, but the Llama runs differ in learning rate ($1\times10^{-4}$ to $2\times10^{-4}$), planned epochs (8, 10 or 100), early-stopping patience (2 for one run) and batch layout (one run), as shown in Table~\ref{tab:ablation}.
+  \item \textbf{Baseline pairing.} The frozen baseline queries are not tied to the audited test split (Section~\ref{sec:evalsetup}).
 \end{enumerate}
 
 \section{Conclusion and Future Scope}
 
 \subsection{Conclusion}
 
-On the 2,482 test rows, the Qwen2-1.5B runs reach 84.13\% to 86.62\% exact match with 5.8 to 23.2 million trainable parameters, and the Llama-3.2-1B runs reach 85.46\% to 88.48\%. For Qwen2, $q,k,v,o$ at $r=4$ (86.62\%) and $q,v$ at $r=8$ (86.14\%) have the same 5,816,320 trainable parameters, and four attention-only configurations differ by only 0.56 points, which is less than the variation expected from a single seed and 73 test images. No higher exact match was obtained with the larger adapters. For Llama, comparisons by rank or placement cannot be made reliably, since learning rate, epochs, early-stopping settings and batch layout differ from run to run. The same holds for the comparison of the two backbones. A frozen Qwen2.5-VL-3B model with 0 to 10 demonstrations achieves 15.00\% to 28.00\% exact match on 200 sampled queries, which serves only as a reference, as the queries are not paired with the fine-tuning split.
+Across the 16 runs, attention-only adapters at low rank match or exceed larger adapters on both backbones (Tables~\ref{tab:ablation} and~\ref{tab:backbone}). For Qwen2-1.5B, $q,k,v,o$ at $r=4$ and $q,v$ at $r=8$ have the same 5,816,320 trainable parameters, and the four best attention-only configurations differ by only 0.56 points, which is less than the variation expected from a single seed and 73 test images. No higher exact match was obtained with the larger adapters. For Llama, comparisons by rank or placement cannot be made reliably, since learning rate, epochs, early-stopping settings and batch layout differ from run to run; the same holds for the comparison of the two backbones. The frozen baseline (Table~\ref{tab:fewshot}) serves only as a reference, as its queries are not paired with the fine-tuning split.
 
 \subsection{Future Scope}
 

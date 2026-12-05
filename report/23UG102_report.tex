@@ -427,10 +427,11 @@ This project is about the adapter capacity gap. We're looking at QLoRA configura
 % ---------------- CHAPTER 3 ------------------------------------------
 \clearpage
 \chapter{System Requirements and Analysis}
+\enlargethispage{\baselineskip}
 \section{Software Requirements}
 \begin{itemize}[leftmargin=0.5in, itemsep=2pt]
   \item Execution runtime: Python 3.13 with PyTorch 2.11.0 (compiled against CUDA 12.8)
-  \item Foundation model and adaptation libraries: Hugging Face \texttt{transformers} 4.57.1, \texttt{accelerate} 1.10.1, \texttt{peft} 0.17.1 and \texttt{bitsandbytes} 0.48.1 (exact pinned versions across all fine-tuning environments)
+  \item Foundation model and adaptation libraries: Hugging Face \texttt{transformers} 4.57.1, \texttt{accelerate} 1.10.1, \texttt{peft} 0.17.1 and \texttt{bitsandbytes} 0.48.1 (pinned for Qwen2-1.5B; unpinned for Llama-3.2-1B, whose adapter configs record \texttt{peft} 0.20.0 and no other versions)
   \item Vision-language decoding utilities: \texttt{qwen-vl-utils} for the frozen Qwen2.5-VL baseline (compatible with \texttt{transformers} $\ge$ 4.49)
   \item Image processing and evaluation utilities: Pillow, pandas, matplotlib, and tqdm
 \end{itemize}
@@ -887,7 +888,7 @@ The system is an offline experimental pipeline rather than an interactive app so
 \end{figure}
 
 \section{Test Environment}
-All the tests were run in the Kaggle Tesla T4 environment as described in Chapter~3 (single GPU, 14.6\,GiB, PyTorch 2.11.0, \texttt{transformers} 4.57.1, \texttt{peft} 0.17.1). There was no separate test machine and there was no separate test framework. The tests are all in the same notebooks that are used to train and evaluate the models.
+All the tests were run in the Kaggle Tesla T4 environment as described in Chapter~3 (single GPU, 14.6\,GiB, PyTorch 2.11.0; \texttt{transformers} 4.57.1 and \texttt{peft} 0.17.1 for the Qwen2-1.5B runs, \texttt{peft} 0.20.0 for the Llama-3.2-1B runs). There was no separate test machine and there was no separate test framework. The tests are all in the same notebooks that are used to train and evaluate the models.
 
 \section{Data Validation Tests}
 \textbf{TC-01 to TC-03: pairing and duplicates.} The pairing audit claimed a one-to-one mapping between source image keys and canonical target stems. Following deduplication there was a further assertion that no image has a duplicate question (all 16 fine-tuning notebooks).
@@ -1089,12 +1090,12 @@ Mean answer length falls from 2.51 words at $k=0$ to 1.73 at $k=1$ and 1.54 at $
 \label{sec:qwen}
 Table~\ref{tab:ablation} has all eight Qwen2-1.5B runs. The rank sweeps aren't equally dense. $q,k,v,o$ was run at four ranks and $q,v$ and all-linear at two each due to time constraints. The $q,v$ setup was not run at any more ranks as it hadn't performed well in other experiments.
 \input{tables/tab_qwen_ablation.tex}
-All eight runs are in the range 84.13\% to 86.62\%. Four of them ($q,k,v,o$ at $r=4$ and $r=8$ and $q,v$ at $r=8$ and $r=16$) are only 0.56 points apart (86.06\% to 86.62\%). In the paired image-level bootstrap (Table~\ref{tab:bootstrap}) the intervals for the differences between them all contain zero; for example $q,k,v,o$ $r=4$ vs $r=8$ is $+0.32$ points with an interval of $-0.99$ to $+1.63$. The $q,v$ run at $r=8$ has precisely the same number of trainable parameters as the best run (5,816,320) and is 0.48 points below it. With a single seed and a 73-image test set differences of that magnitude are not resolvable so the runs are not ranked here.
+All eight runs are in the range 84.13\% to 86.62\%. Four of them ($q,k,v,o$ at $r=4$ and $r=8$ and $q,v$ at $r=8$ and $r=16$) are only 0.56 points apart (86.06\% to 86.62\%). In the paired image-level bootstrap (Table~\ref{tab:bootstrap}) the three intervals computed between them all contain zero; for example $q,k,v,o$ $r=4$ vs $r=8$ is $+0.32$ points with an interval of $-1.01$ to $+1.65$. The $q,v$ run at $r=8$ has precisely the same number of trainable parameters as the best run (5,816,320) and is 0.48 points below it. With a single seed and a 73-image test set differences of that magnitude are not resolvable so the runs are not ranked here.
 
-The other four runs ($q,k,v,o$ $r=32$, all-linear $r=16$ and $r=8$, and $q,k,v,o$ $r=16$) are all 0.9 to 2.5 points below the best. The interval excludes zero only for $q,k,v,o$ $r=16$ ($+2.50$, interval $+1.14$ to $+3.97$); for all-linear $r=8$ the lower end is $-0.04$. More trainable parameters didn't result in any higher exact match. The three runs with the most (23.2, 14.0 and 13.4 million) score 85.74\%, 84.85\% and 85.50\% respectively, all below the four runs with 5.8 to 6.9 million. In those smaller runs the 4.7 million parameters which are the projectors and modality embeddings (which each run has and which constitute 81\% of the total in the smallest runs) are the most numerous. We didn't look at why the larger adapters perform worse.
+The other four runs ($q,k,v,o$ $r=32$, all-linear $r=16$ and $r=8$, and $q,k,v,o$ $r=16$) are all 0.9 to 2.5 points below the best. Intervals against the best run were computed for two of these four. Both exclude zero: $q,k,v,o$ $r=16$ ($+2.50$, interval $+1.13$ to $+3.91$) and, only barely, all-linear $r=8$ ($+1.77$, interval $+0.04$ to $+3.51$). More trainable parameters didn't result in any higher exact match. The three runs with the most (23.2, 14.0 and 13.4 million) score 85.74\%, 84.85\% and 85.50\% respectively, all below the four runs with 5.8 to 6.9 million. In those smaller runs the 4.7 million parameters which are the projectors and modality embeddings (which each run has and which constitute 81\% of the total in the smallest runs) are the most numerous. We didn't look at why the larger adapters perform worse.
 
 Early stopping terminated every run after 10 to 15 epochs of the planned 100. The run with the lowest validation loss (0.1159, $q,k,v,o$ $r=8$) is not the one with the highest test EM ($q,k,v,o$ $r=4$, minimum validation loss 0.1236, the third highest of the eight). Validation loss was the sole criterion used to select the checkpoint for each run. Fig.~\ref{fig:valloss} shows minimum validation loss versus test EM for all 16 runs.
-% src: D-01, D-02; metrics_table.csv via tools/recompute_ch7.py (EM, ROUGE-L, params, min val loss, epochs run); differences 0.564, 0.483, 0.322, 2.498, 1.128, 1.773, 0.886 (recompute_ch7.py); intervals from tools/cluster_bootstrap.py (see tab_bootstrap; to be rerun with 73 clusters); projector share 4,726,784 / 5,816,320 = 81.3\%
+% src: D-01, D-02; metrics_table.csv via tools/recompute_ch7.py (EM, ROUGE-L, params, min val loss, epochs run); differences 0.564, 0.483, 0.322, 2.498, 1.128, 1.773, 0.886 (recompute_ch7.py); intervals from models/bootstrap_output.txt (tools/cluster_bootstrap.py, 73 image clusters, 10,000 resamples); projector share 4,726,784 / 5,816,320 = 81.3\%
 
 \input{tables/tab_bootstrap.tex}
 

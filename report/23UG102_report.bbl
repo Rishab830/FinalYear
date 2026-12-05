@@ -1,4 +1,4 @@
-\begin{thebibliography}{26}
+\begin{thebibliography}{34}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -20,12 +20,12 @@ Jinze Bai, Shuai Bai, Yunfei Chu, Zeyu Cui, Kai Dang, Xiaodong Deng, Yang Fan,
 \newblock Qwen technical report.
 \newblock \emph{arXiv preprint arXiv:2309.16609}, 2023.
 
-\bibitem[Bai et~al.(2025)Bai, Cai, Chen, Chen, Chen, Cheng, Deng, Ding, Gao,
-  Ge, et~al.]{bai2025}
-Shuai Bai, Yuxuan Cai, Ruizhe Chen, Keqin Chen, Xionghui Chen, Zesen Cheng,
-  Lianghao Deng, Wei Ding, Chang Gao, Chunjiang Ge, et~al.
-\newblock Qwen3-vl technical report.
-\newblock \emph{arXiv preprint arXiv:2511.21631}, 2025.
+\bibitem[Bai et~al.(2025)Bai, Chen, Liu, Wang, Ge, Song, Dang, Wang, Wang,
+  Tang, et~al.]{bai2025}
+Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang, Wenbin Ge, Sibo Song, Kai
+  Dang, Peng Wang, Shijie Wang, Jun Tang, et~al.
+\newblock {Qwen2.5-VL} technical report.
+\newblock \emph{arXiv preprint arXiv:2502.13923}, 2025.
 
 \bibitem[Habibpour et~al.(2026)Habibpour, Talemi, Spodnik, Khoury, and
   Afghah]{wildfirevqa}
@@ -108,6 +108,20 @@ Patalee Narasinghe and BH~Sudantha.
 \newblock In \emph{2026 International Conference on Image Processing and
   Robotics (ICIPRoB)}, pages 1--6. IEEE, 2026.
 
+\bibitem[Houlsby et~al.(2019)Houlsby, Giurgiu, Jastrzebski, Morrone,
+  De~Laroussilhe, Gesmundo, Attariyan, and Gelly]{houlsby2019}
+Neil Houlsby, Andrei Giurgiu, Stanislaw Jastrzebski, Bruna Morrone, Quentin
+  De~Laroussilhe, Andrea Gesmundo, Mona Attariyan, and Sylvain Gelly.
+\newblock Parameter-efficient transfer learning for nlp.
+\newblock In \emph{International conference on machine learning}, pages
+  2790--2799. PMLR, 2019.
+
+\bibitem[Lester et~al.(2021)Lester, Al-Rfou, and Constant]{lester2021}
+Brian Lester, Rami Al-Rfou, and Noah Constant.
+\newblock The power of scale for parameter-efficient prompt tuning.
+\newblock In \emph{Proceedings of the 2021 conference on empirical methods in
+  natural language processing}, pages 3045--3059, 2021.
+
 \bibitem[Zhang et~al.(2025)Zhang, Deng, Guo, and Hu]{adaptive2024}
 Yi~Zhang, Yi-Xuan Deng, Meng-Hao Guo, and Shi-Min Hu.
 \newblock Adaptive parameter selection for tuning vision-language models.
@@ -127,6 +141,22 @@ Zi-Yuan Hu, Yanyang Li, Michael~R Lyu, and Liwei Wang.
   granularity control.
 \newblock In \emph{2023 IEEE/CVF International Conference on Computer Vision
   (ICCV)}, pages 2998--3008. IEEE, 2023.
+
+\bibitem[Weng et~al.(2025)Weng, Pang, and Xia]{remotesensing2024}
+Xingxing Weng, Chao Pang, and Gui-Song Xia.
+\newblock Vision-language modeling meets remote sensing: Models, datasets, and
+  perspectives.
+\newblock \emph{IEEE Geoscience and Remote Sensing Magazine}, 13\penalty0
+  (3):\penalty0 276--323, 2025.
+
+\bibitem[Basahel et~al.(2026)Basahel, Abi~Sen, Bahbouh, Tayan, Mnaouer, and
+  Yamin]{uavwildfire2024}
+Sarah Basahel, Adnan~Ahmed Abi~Sen, Nour~Mahmoud Bahbouh, Omar Tayan, Adel~Ben
+  Mnaouer, and Mohammad Yamin.
+\newblock A smart system for early detection and prevention of forest fire
+  using uav swarms and vlm.
+\newblock In \emph{2026 13th International Conference on Computing for
+  Sustainable Global Development (INDIACom)}, pages 1--6. IEEE, 2026.
 
 \bibitem[Deitke et~al.(2025)Deitke, Clark, Lee, Tripathi, Yang, Park, Salehi,
   Muennighoff, Lo, Soldaini, et~al.]{molmo2024}
@@ -153,12 +183,51 @@ Zheng Liu, Hao Liang, Bozhou Li, Wentao Xiong, Chong Chen, Conghui He, Wentao
 \newblock In \emph{Proceedings of the 33rd ACM International Conference on
   Multimedia}, pages 12807--12814, 2025.
 
-\bibitem[Weng et~al.(2025)Weng, Pang, and Xia]{remotesensing2024}
-Xingxing Weng, Chao Pang, and Gui-Song Xia.
-\newblock Vision-language modeling meets remote sensing: Models, datasets, and
-  perspectives.
-\newblock \emph{IEEE Geoscience and Remote Sensing Magazine}, 13\penalty0
-  (3):\penalty0 276--323, 2025.
+\bibitem[Dosovitskiy et~al.(2021)Dosovitskiy, Beyer, Kolesnikov, Weissenborn,
+  Zhai, Unterthiner, Dehghani, Minderer, Heigold, Gelly, Uszkoreit, and
+  Houlsby]{dosovitskiy2021}
+Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn,
+  Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg
+  Heigold, Sylvain Gelly, Jakob Uszkoreit, and Neil Houlsby.
+\newblock An image is worth 16x16 words: Transformers for image recognition at
+  scale.
+\newblock In \emph{International Conference on Learning Representations}, 2021.
+
+\bibitem[Vaswani et~al.(2017)Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez,
+  Kaiser, and Polosukhin]{vaswani2017}
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones,
+  Aidan~N. Gomez, {\L}ukasz Kaiser, and Illia Polosukhin.
+\newblock Attention is all you need.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2017.
+
+\bibitem[Zhang and Sennrich(2019)]{zhang2019rmsnorm}
+Biao Zhang and Rico Sennrich.
+\newblock Root mean square layer normalization.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2019.
+
+\bibitem[Ainslie et~al.(2023)Ainslie, Lee-Thorp, de~Jong, Zemlyanskiy,
+  Lebr{\'o}n, and Sanghai]{ainslie2023gqa}
+Joshua Ainslie, James Lee-Thorp, Michiel de~Jong, Yury Zemlyanskiy, Federico
+  Lebr{\'o}n, and Sumit Sanghai.
+\newblock {GQA}: Training generalized multi-query transformer models from
+  multi-head checkpoints.
+\newblock In \emph{Proceedings of the Conference on Empirical Methods in
+  Natural Language Processing}, 2023.
+
+\bibitem[Su et~al.(2024)Su, Ahmed, Lu, Pan, Bo, and Liu]{su2024rope}
+Jianlin Su, Murtadha Ahmed, Yu~Lu, Shengfeng Pan, Wen Bo, and Yunfeng Liu.
+\newblock Roformer: Enhanced transformer with rotary position embedding.
+\newblock \emph{Neurocomputing}, 568:\penalty0 127063, 2024.
+
+\bibitem[Shazeer(2020)]{shazeer2020glu}
+Noam Shazeer.
+\newblock {GLU} variants improve transformer.
+\newblock \emph{arXiv preprint arXiv:2002.05202}, 2020.
+
+\bibitem[Yang et~al.(2024)]{yang2024qwen2}
+An~Yang et~al.
+\newblock Qwen2 technical report.
+\newblock \emph{arXiv preprint arXiv:2407.10671}, 2024.
 
 \bibitem[Wang et~al.(2024)Wang, Bai, Tan, Wang, Fan, Bai, Chen, Liu, Wang, Ge,
   et~al.]{wang2024}
@@ -168,34 +237,16 @@ Peng Wang, Shuai Bai, Sinan Tan, Shijie Wang, Zhihao Fan, Jinze Bai, Keqin
   at any resolution.
 \newblock \emph{arXiv preprint arXiv:2409.12191}, 2024.
 
+\bibitem[Grattafiori et~al.(2024)]{grattafiori2024llama3}
+Aaron Grattafiori et~al.
+\newblock The llama 3 herd of models.
+\newblock \emph{arXiv preprint arXiv:2407.21783}, 2024.
+
 \bibitem[Yang et~al.(2025)Yang, Li, Yang, Zhang, Hui, Zheng, Yu, Gao, Huang,
   Lv, et~al.]{yang2024}
 An~Yang, Anfeng Li, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo~Zheng, Bowen
   Yu, Chang Gao, Chengen Huang, Chenxu Lv, et~al.
 \newblock Qwen3 technical report.
 \newblock \emph{arXiv preprint arXiv:2505.09388}, 2025.
-
-\bibitem[Houlsby et~al.(2019)Houlsby, Giurgiu, Jastrzebski, Morrone,
-  De~Laroussilhe, Gesmundo, Attariyan, and Gelly]{houlsby2019}
-Neil Houlsby, Andrei Giurgiu, Stanislaw Jastrzebski, Bruna Morrone, Quentin
-  De~Laroussilhe, Andrea Gesmundo, Mona Attariyan, and Sylvain Gelly.
-\newblock Parameter-efficient transfer learning for nlp.
-\newblock In \emph{International conference on machine learning}, pages
-  2790--2799. PMLR, 2019.
-
-\bibitem[Lester et~al.(2021)Lester, Al-Rfou, and Constant]{lester2021}
-Brian Lester, Rami Al-Rfou, and Noah Constant.
-\newblock The power of scale for parameter-efficient prompt tuning.
-\newblock In \emph{Proceedings of the 2021 conference on empirical methods in
-  natural language processing}, pages 3045--3059, 2021.
-
-\bibitem[Basahel et~al.(2026)Basahel, Abi~Sen, Bahbouh, Tayan, Mnaouer, and
-  Yamin]{uavwildfire2024}
-Sarah Basahel, Adnan~Ahmed Abi~Sen, Nour~Mahmoud Bahbouh, Omar Tayan, Adel~Ben
-  Mnaouer, and Mohammad Yamin.
-\newblock A smart system for early detection and prevention of forest fire
-  using uav swarms and vlm.
-\newblock In \emph{2026 13th International Conference on Computing for
-  Sustainable Global Development (INDIACom)}, pages 1--6. IEEE, 2026.
 
 \end{thebibliography}
